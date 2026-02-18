@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+  <script src="https://code.jquery.com/jquery-4.0.0.min.js" integrity="sha256-OaVG6prZf4v69dPg6PhVattBXkcOWQB62pdZ3ORyrao=" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="hideMe">
+    HIDE ME
+  </div>
+  <div id="slidingDiv">
+    SLIDING DIV
+  </div>
+  <div class="hoverDiv">
+    HOVER
+  </div>
+  <div>
+    <input type="password">
+    <input type="password">
+    <input type="password">
+  </div>
+
+  <button type="button" id="hideButton">Hide</button>
+  <button type="button" id="toggleButton">Slide</button>
+
+  <script>
+    $(document).ready(function() {
+      $("#hideButton").click(function() {
+        $(".hideMe").hide();
+      });
+
+      $("#toggleButton").click(function() {
+        $("#slidingDiv").slideToggle();
+      });
+
+      $(".hoverDiv").hover(
+        function() {
+          $(this).css("background-color", "red");
+        },
+        function() {
+          $(this).css("background-color", "");
+      });
+      
+      $("input[type=password]").addClass("form-control");
+      $("div").css({
+        "border-radius" : "10%",
+        "display" : "none"
+      })
+    })
+  </script>
+</body>
+</html>

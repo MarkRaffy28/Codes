@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Activity 3 - jQuery</title>
+  <script src="https://code.jquery.com/jquery-4.0.0.min.js" integrity="sha256-OaVG6prZf4v69dPg6PhVattBXkcOWQB62pdZ3ORyrao=" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="content">
+    <h1 id="header">Header</h1>
+    <p id="p1">Paragraph 1</p>
+    <p id="p2">Paragraph 2</p>
+    <p id="p3">Paragraph 3</p>
+  </div>
+
+  <div>
+    <li>List 1</li>
+    <li>List 2</li>
+    <li>List 3</li>
+  </div>
+
+  <div>
+    <input type="text">
+    <input type="text">
+    <input type="text">
+  </div>
+
+  <div>
+    <form action="" novalidate>
+      <input type="email" id="email">
+      <p id="errorMessage"></p>
+      <input type="submit">
+    </form>
+  </div>
+
+  <div>
+    <button type="button" id="hideHeaderBtn">Hide Header</button>
+  </div>
+
+  <script>
+    $(document).ready(function() {
+      $("p").css("color", "blue");
+      $("#hideHeaderBtn").click(function() {
+        $("#header").hide();
+      });
+      $("li:first").css("backgroundColor", "red");
+      $("input[type=text]").val("Hello");
+      $("p").hide().fadeIn(500);
+      $(".content").after("<p>New Paragraph</p>");
+      $("form").submit(function(e) {
+        e.preventDefault();
+        
+        let email = $("#email").val();
+        if (email === "") {
+          $("#errorMessage").text("Email is required").css("color", "red");
+        } else {
+          $("#errorMessage").text("");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
