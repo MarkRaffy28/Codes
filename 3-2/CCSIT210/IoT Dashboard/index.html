@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AgroSense — IoT Automated Watering & Spray System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { mono: ['"Share Tech Mono"', 'monospace'], sans: ['"Barlow"', 'sans-serif'] } } }
+    }
+  </script>
+</head>
+<body class="bg-[#0b1310] text-gray-200 font-sans" style="height:100vh; overflow:hidden;">
+
+<div class="flex h-screen overflow-hidden">
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="w-60 min-w-[240px] bg-[#101a16] border-r border-emerald-900/40 flex flex-col z-20">
+
+    <!-- Brand -->
+    <div class="px-5 py-4 border-b border-emerald-900/40">
+      <p class="font-mono text-[9px] tracking-[3px] text-emerald-500 uppercase mb-1">IoT System v2.1</p>
+      <h1 class="text-xl font-bold tracking-wide text-white">Agro<span class="text-emerald-400">Sense</span></h1>
+      <p class="text-[10px] text-gray-500 tracking-widest uppercase mt-0.5">Automated Field Control</p>
+    </div>
+
+    <!-- Online pill -->
+    <div class="mx-4 mt-3 mb-1 px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span class="text-xs text-emerald-400 font-mono">SYSTEM ONLINE</span>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 px-3 py-2 space-y-0.5 overflow-y-auto">
+      <p class="px-3 pt-2 pb-1 text-[9px] font-mono tracking-[2px] text-gray-600 uppercase">Main</p>
+
+      <button onclick="navigate('overview')" id="nav-overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-emerald-500/10 transition-all text-left">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/></svg>
+        Overview
+      </button>
+
+      <button onclick="navigate('tanks')" id="nav-tanks" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-emerald-500/10 transition-all text-left">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        Tank Levels
+      </button>
+
+      <button onclick="navigate('environment')" id="nav-environment" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-emerald-500/10 transition-all text-left">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+        Environment
+      </button>
+
+      <button onclick="navigate('sensors')" id="nav-sensors" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-emerald-500/10 transition-all text-left">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+        Sensor Status
+        <span class="ml-auto bg-red-500 text-white text-[9px] font-mono px-1.5 py-0.5 rounded-full leading-none">1</span>
+      </button>
+
+      <p class="px-3 pt-3 pb-1 text-[9px] font-mono tracking-[2px] text-gray-600 uppercase">Control</p>
+
+      <button onclick="navigate('controls')" id="nav-controls" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-emerald-500/10 transition-all text-left">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+        System Controls
+      </button>
+
+      <button onclick="navigate('logs')" id="nav-logs" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-emerald-500/10 transition-all text-left">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Activity Logs
+      </button>
+    </nav>
+
+    <!-- Footer -->
+    <div class="px-4 py-3 border-t border-emerald-900/40">
+      <div class="flex items-center gap-2 text-xs text-gray-500">
+        <span class="font-mono" id="clock">--:--:--</span>
+        <span class="ml-auto font-mono text-[10px] text-emerald-600">GSM ▲</span>
+      </div>
+      <p class="text-[10px] text-gray-600 font-mono mt-0.5">Node ID: AGS-FIELD-01</p>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+
+    <!-- HEADER -->
+    <header class="h-14 bg-[#101a16] border-b border-emerald-900/40 flex items-center justify-between px-6 flex-shrink-0">
+      <div class="flex items-center gap-3">
+        <h2 class="text-sm font-semibold text-white" id="page-title">Overview</h2>
+        <span class="text-gray-700">/</span>
+        <span class="text-xs text-gray-500 font-mono" id="page-subtitle">System Dashboard</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <!-- Signal bars -->
+        <div class="flex items-center gap-1.5">
+          <div class="flex items-end gap-[2px] h-4">
+            <div class="w-[3px] rounded-sm bg-emerald-400" style="height:25%"></div>
+            <div class="w-[3px] rounded-sm bg-emerald-400" style="height:50%"></div>
+            <div class="w-[3px] rounded-sm bg-emerald-400" style="height:75%"></div>
+            <div class="w-[3px] rounded-sm bg-emerald-400" style="height:100%"></div>
+            <div class="w-[3px] rounded-sm bg-gray-700" style="height:100%"></div>
+          </div>
+          <span class="text-[10px] font-mono text-emerald-400">4/5</span>
+        </div>
+        <div class="w-px h-4 bg-emerald-900/60"></div>
+        <div class="text-xs font-mono text-gray-500">Sync: <span class="text-emerald-400">just now</span></div>
+        <div class="w-px h-4 bg-emerald-900/60"></div>
+        <button class="relative p-1 text-gray-400 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+        </button>
+        <div class="w-7 h-7 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-[10px] font-mono text-emerald-400">AG</div>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <main class="flex-1 overflow-y-auto bg-[#0b1310]" id="page-content"></main>
+  </div>
+</div>
+
+<script>
+// ── Data ─────────────────────────────────────────────────────────────────────
+const SD = {
+  waterLevel: 75, pesticideLevel: 42,
+  temperature: 28.4, humidity: 67.2, pressure: 1013.5,
+  sensors: {
+    waterUltrasonic:     { name:'Water Tank Ultrasonic',    model:'JSN-SR04T',  online:true,  lastRead:'2s ago',  icon:'💧', protocol:'Digital GPIO', address:'GPIO 5/18',  voltage:'5V DC',      location:'Water Tank',    desc:'Measures water reservoir level via ultrasonic echo distance.',   readings:[{l:'Distance',v:'6.25 cm'},{l:'Level',v:'75%'},{l:'Volume',v:'15.0 L'}] },
+    pesticideUltrasonic: { name:'Pesticide Ultrasonic',     model:'JSN-SR04T',  online:true,  lastRead:'2s ago',  icon:'🌿', protocol:'Digital GPIO', address:'GPIO 19/21', voltage:'5V DC',      location:'Spray Tank',    desc:'Monitors pesticide solution level in the spray reservoir.',      readings:[{l:'Distance',v:'7.02 cm'},{l:'Level',v:'42%'},{l:'Volume',v:'2.1 L'}] },
+    aht20:               { name:'AHT20 Temp & Humidity',    model:'AHT20',      online:true,  lastRead:'5s ago',  icon:'🌡️', protocol:'I²C',          address:'0x38',       voltage:'3.3V DC',    location:'Main Node',     desc:'High-accuracy temperature and relative humidity sensor (I2C).',  readings:[{l:'Temperature',v:'28.4 °C'},{l:'Humidity',v:'67.2 %'},{l:'Dew Point',v:'21.4 °C'}] },
+    bmp280:              { name:'BMP280 Barometric Pressure',model:'BMP280',     online:false, lastRead:'3m ago',  icon:'🌬️', protocol:'I²C',          address:'0x76',       voltage:'3.3V DC',    location:'Main Node',     desc:'Atmospheric pressure sensor. Currently OFFLINE — I2C timeout.',  readings:[{l:'Pressure',v:'N/A'},{l:'Temp',v:'N/A'},{l:'Altitude',v:'N/A'}] },
+    ds3231:              { name:'RTC DS3231',                model:'DS3231',     online:true,  lastRead:'Active',  icon:'⏰', protocol:'I²C',          address:'0x68',       voltage:'3.3V+CR2032', location:'MCU Board',    desc:'Precision real-time clock with TCXO for scheduled operations.', readings:[{l:'Time',v:new Date().toLocaleTimeString()},{l:'Date',v:new Date().toLocaleDateString()},{l:'Drift',v:'<1 s/day'}] },
+    gsm800:              { name:'SIM800L v2 5V',             model:'SIM800L v2', online:true,  lastRead:'12s ago', icon:'📡', protocol:'UART',          address:'GPIO 17/16', voltage:'5V (3.7-4.2 op.)', location:'Field Node', desc:'GSM/GPRS module for SMS alerts and cloud data transmission.',    readings:[{l:'RSSI',v:'-71 dBm'},{l:'Network',v:'GSM 2G'},{l:'SIM',v:'Ready'}] },
+  }
+};
+const LOGS = [
+  {time:'08:42:11',type:'info',   msg:'Watering cycle started — Zone A'},
+  {time:'08:40:00',type:'warn',   msg:'Pesticide level below 50% threshold'},
+  {time:'08:35:22',type:'info',   msg:'BMP280 offline — retrying I2C connection...'},
+  {time:'08:30:05',type:'error',  msg:'BMP280 failed to respond (I2C 0x76) — timeout'},
+  {time:'08:15:44',type:'info',   msg:'Scheduled spray cycle skipped — wind detected'},
+  {time:'07:58:03',type:'success',msg:'System boot complete — all nodes initialized'},
+  {time:'07:57:50',type:'info',   msg:'RTC DS3231 time synchronized successfully'},
+  {time:'07:57:48',type:'info',   msg:'GSM SIM800L connected — APN: internet'},
+  {time:'07:30:12',type:'success',msg:'Watering cycle completed — 12L dispensed'},
+  {time:'07:00:00',type:'info',   msg:'Automated watering cycle started — Zone A'},
+  {time:'06:45:33',type:'info',   msg:'Humidity check — 71.4% (within normal range)'},
+  {time:'06:30:00',type:'warn',   msg:'Low pesticide SMS alert sent via GSM'},
+];
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+let charts = {};
+function lc(v){return v>60?'emerald':v>30?'yellow':'red';}
+function lt(v){return v>60?'text-emerald-400':v>30?'text-yellow-400':'text-red-400';}
+function lb(v){return v>60?'bg-emerald-500':v>30?'bg-yellow-400':'bg-red-500';}
+function lbr(v){return v>60?'border-emerald-500/40':v>30?'border-yellow-500/40':'border-red-500/40';}
+function tlabels(n=12){const a=[],now=new Date();for(let i=n-1;i>=0;i--){const t=new Date(now-i*5*60000);a.push(t.getHours().toString().padStart(2,'0')+':'+t.getMinutes().toString().padStart(2,'0'));}return a;}
+function rnd(b,r,n=12){return Array.from({length:n},()=>+(b+(Math.random()-.5)*r).toFixed(1));}
+const chartDefaults = {plugins:{legend:{display:false}},animation:false};
+const gridX = {grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#4b5563',font:{size:9}}};
+const gridY = {grid:{color:'rgba(255,255,255,0.03)'},ticks:{color:'#4b5563',font:{size:9}}};
+
+function updateClock(){
+  const t=new Date().toLocaleTimeString();
+  const el=document.getElementById('clock');if(el)el.textContent=t;
+  const ds=document.getElementById('ds3231-time');if(ds)ds.textContent=t;
+}
+setInterval(updateClock,1000);updateClock();
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+function navigate(page){
+  Object.values(charts).forEach(c=>c.destroy()); charts={};
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.remove('text-emerald-400','bg-emerald-500/10','border','border-emerald-500/20');
+    b.classList.add('text-gray-400');
+  });
+  const a=document.getElementById('nav-'+page);
+  if(a){a.classList.remove('text-gray-400');a.classList.add('text-emerald-400','bg-emerald-500/10','border','border-emerald-500/20');}
+  const titles={overview:'Overview',tanks:'Tank Levels',environment:'Environment',sensors:'Sensor Status',controls:'System Controls',logs:'Activity Logs'};
+  const subs={overview:'System Dashboard',tanks:'Water & Pesticide Monitoring',environment:'Climate & Atmospheric Data',sensors:'Hardware Diagnostics',controls:'Manual & Scheduled Operations',logs:'Event History'};
+  document.getElementById('page-title').textContent=titles[page]||page;
+  document.getElementById('page-subtitle').textContent=subs[page]||'';
+  ({overview:renderOverview,tanks:renderTanks,environment:renderEnvironment,sensors:renderSensors,controls:renderControls,logs:renderLogs})[page]?.();
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg){
+  const t=document.createElement('div');
+  t.className='fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-[#1a2b22] border border-emerald-500/40 text-emerald-300 text-sm font-mono shadow-2xl';
+  t.style.cssText='transform:translateY(20px);opacity:0;transition:all .3s';
+  t.textContent=msg; document.body.appendChild(t);
+  setTimeout(()=>{t.style.transform='translateY(0)';t.style.opacity='1';},10);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateY(10px)';setTimeout(()=>t.remove(),300);},3000);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PAGE: OVERVIEW
+// ══════════════════════════════════════════════════════════════════════════════
+function renderOverview(){
+  const wl=SD.waterLevel, pl=SD.pesticideLevel;
+  document.getElementById('page-content').innerHTML=`
+  <div class="p-5 space-y-4">
+
+    <!-- Alert -->
+    <div class="flex items-center gap-3 px-4 py-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl text-xs text-yellow-300">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      <span><span class="font-semibold">Alert:</span> BMP280 is offline — pressure data unavailable. &nbsp;·&nbsp; Pesticide tank at <span class="font-semibold">42%</span> — consider refilling soon.</span>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+
+      <div class="bg-[#101a16] border ${lbr(wl)} rounded-xl p-4 flex flex-col gap-2">
+        <div class="flex items-center justify-between"><span class="text-[9px] font-mono text-gray-500 uppercase tracking-widest">Water Tank</span><span class="text-[9px] px-1.5 py-0.5 rounded-full font-mono ${wl>60?'bg-emerald-500/10 text-emerald-400':'bg-yellow-500/10 text-yellow-400'}">${wl>60?'NORMAL':'LOW'}</span></div>
+        <span class="text-3xl font-bold ${lt(wl)}">${wl}<span class="text-base font-normal text-gray-500">%</span></span>
+        <div class="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden"><div class="${lb(wl)} h-full rounded-full" style="width:${wl}%"></div></div>
+        <span class="text-[9px] text-gray-600 font-mono">~${Math.round(wl*0.2)} L remaining</span>
+      </div>
+
+      <div class="bg-[#101a16] border ${lbr(pl)} rounded-xl p-4 flex flex-col gap-2">
+        <div class="flex items-center justify-between"><span class="text-[9px] font-mono text-gray-500 uppercase tracking-widest">Spray Tank</span><span class="text-[9px] px-1.5 py-0.5 rounded-full font-mono ${pl>60?'bg-emerald-500/10 text-emerald-400':'bg-yellow-500/10 text-yellow-400'}">${pl>60?'NORMAL':'LOW'}</span></div>
+        <span class="text-3xl font-bold ${lt(pl)}">${pl}<span class="text-base font-normal text-gray-500">%</span></span>
+        <div class="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden"><div class="${lb(pl)} h-full rounded-full" style="width:${pl}%"></div></div>
+        <span class="text-[9px] text-gray-600 font-mono">~${Math.round(pl*0.05)} L remaining</span>
+      </div>
+
+      <div class="bg-[#101a16] border border-sky-500/20 rounded-xl p-4 flex flex-col gap-2">
+        <span class="text-[9px] font-mono text-gray-500 uppercase tracking-widest">Temperature</span>
+        <span class="text-3xl font-bold text-sky-400">${SD.temperature}<span class="text-base font-normal text-gray-500">°C</span></span>
+        <div class="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden"><div class="bg-sky-400 h-full rounded-full" style="width:${(SD.temperature/50)*100}%"></div></div>
+        <span class="text-[9px] text-gray-600 font-mono">AHT20 sensor</span>
+      </div>
+
+      <div class="bg-[#101a16] border border-blue-500/20 rounded-xl p-4 flex flex-col gap-2">
+        <span class="text-[9px] font-mono text-gray-500 uppercase tracking-widest">Humidity</span>
+        <span class="text-3xl font-bold text-blue-400">${SD.humidity}<span class="text-base font-normal text-gray-500">%</span></span>
+        <div class="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden"><div class="bg-blue-400 h-full rounded-full" style="width:${SD.humidity}%"></div></div>
+        <span class="text-[9px] text-gray-600 font-mono">AHT20 sensor</span>
+      </div>
+
+      <div class="bg-[#101a16] border border-red-500/20 rounded-xl p-4 flex flex-col gap-2">
+        <div class="flex items-center justify-between"><span class="text-[9px] font-mono text-gray-500 uppercase tracking-widest">Pressure</span><span class="text-[9px] px-1.5 py-0.5 rounded-full font-mono bg-red-500/10 text-red-400">OFFLINE</span></div>
+        <span class="text-3xl font-bold text-gray-700">—<span class="text-base font-normal text-gray-700"> hPa</span></span>
+        <div class="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden"><div class="bg-gray-700 h-full" style="width:0%"></div></div>
+        <span class="text-[9px] text-red-500/60 font-mono">BMP280 offline</span>
+      </div>
+
+      <div class="bg-[#101a16] border border-purple-500/20 rounded-xl p-4 flex flex-col gap-2">
+        <span class="text-[9px] font-mono text-gray-500 uppercase tracking-widest">GSM Signal</span>
+        <span class="text-3xl font-bold text-purple-400">-71<span class="text-base font-normal text-gray-500"> dBm</span></span>
+        <div class="h-1.5 w-full bg-gray-800 rounded-full overflow-hidden"><div class="bg-purple-400 h-full rounded-full" style="width:70%"></div></div>
+        <span class="text-[9px] text-gray-600 font-mono">SIM800L v2 — Good</span>
+      </div>
+
+    </div>
+
+    <!-- Row 2 -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+      <!-- Chart -->
+      <div class="lg:col-span-2 bg-[#101a16] border border-emerald-900/40 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div><h3 class="text-sm font-semibold text-white">Tank Level History</h3><p class="text-[10px] text-gray-500 font-mono">Last 60 minutes</p></div>
+          <div class="flex gap-3 text-[10px] font-mono">
+            <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>Water</span>
+            <span class="flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full bg-yellow-400"></span>Pesticide</span>
+          </div>
+        </div>
+        <canvas id="ovChart" height="110"></canvas>
+      </div>
+
+      <!-- Sensor quick status -->
+      <div class="bg-[#101a16] border border-emerald-900/40 rounded-xl p-4">
+        <h3 class="text-sm font-semibold text-white mb-3">Sensor Status</h3>
+        <div class="space-y-1">
+          ${Object.values(SD.sensors).map(s=>`
+          <div class="flex items-center justify-between py-2 border-b border-emerald-900/20 last:border-0">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full flex-shrink-0 ${s.online?'bg-emerald-400 animate-pulse':'bg-red-500'}"></span>
+              <span class="text-xs text-gray-300">${s.name}</span>
+            </div>
+            <span class="text-[10px] font-mono ${s.online?'text-emerald-500':'text-red-400'}">${s.online?'OK':'FAIL'}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 3 -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+      <!-- Recent logs -->
+      <div class="lg:col-span-2 bg-[#101a16] border border-emerald-900/40 rounded-xl p-4">
+        <h3 class="text-sm font-semibold text-white mb-3">Recent Activity</h3>
+        <div class="space-y-0.5">
+          ${LOGS.slice(0,6).map(l=>`
+          <div class="flex items-start gap-3 text-xs py-2 border-b border-emerald-900/20 last:border-0">
+            <span class="font-mono text-gray-600 flex-shrink-0 w-16">${l.time}</span>
+            <span class="w-1.5 h-1.5 mt-1 rounded-full flex-shrink-0 ${l.type==='error'?'bg-red-500':l.type==='warn'?'bg-yellow-400':l.type==='success'?'bg-emerald-400':'bg-sky-400'}"></span>
+            <span class="text-gray-400">${l.msg}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+
+      <!-- RTC + Quick Actions -->
+      <div class="bg-[#101a16] border border-emerald-900/40 rounded-xl p-4 flex flex-col gap-4">
+        <div>
+          <p class="text-[9px] font-mono text-gray-600 uppercase tracking-widest mb-1">RTC DS3231 — Live</p>
+          <p class="text-2xl font-mono text-emerald-400" id="ds3231-time">${new Date().toLocaleTimeString()}</p>
+          <p class="text-xs text-gray-500 mt-0.5">${new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</p>
+        </div>
+        <div class="border-t border-emerald-900/40 pt-3 flex flex-col gap-2">
+          <p class="text-[9px] font-mono text-gray-600 uppercase tracking-widest mb-1">Quick Actions</p>
+          <button onclick="toast('💧 Manual watering triggered!')" class="w-full py-2 px-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition-all">💧 Start Watering</button>
+          <button onclick="toast('🌿 Spray cycle triggered!')" class="w-full py-2 px-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 text-xs font-semibold hover:bg-yellow-500/20 transition-all">🌿 Start Spraying</button>
+          <button onclick="navigate('controls')" class="w-full py-2 px-3 rounded-lg bg-gray-800 border border-gray-700 text-gray-400 text-xs font-semibold hover:bg-gray-700 transition-all">⚙ Open Controls</button>
+        </div>
+      </div>
+
+    </div>
+  </div>`;
+
+  setTimeout(()=>{
+    const ctx=document.getElementById('ovChart'); if(!ctx)return;
+    charts.ov=new Chart(ctx,{type:'line',data:{labels:tlabels(13),datasets:[
+      {label:'Water',data:rnd(75,10,13),borderColor:'#34d399',backgroundColor:'rgba(52,211,153,0.07)',tension:.4,pointRadius:0,borderWidth:2,fill:true},
+      {label:'Pesticide',data:rnd(42,8,13),borderColor:'#facc15',backgroundColor:'rgba(250,204,21,0.07)',tension:.4,pointRadius:0,borderWidth:2,fill:true},
+    ]},options:{...chartDefaults,scales:{x:gridX,y:{...gridY,min:0,max:100}}}});
+  },80);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PAGE: TANKS
+// ══════════════════════════════════════════════════════════════════════════════
+function renderTanks(){
+  const wl=SD.waterLevel, pl=SD.pesticideLevel;
+  function tankCard(label,sub,level,capL,sensor,gpio,color,unit='L',capVal=20){
+    const vol=(level/100*capVal).toFixed(1);
+    const distCm=((100-level)*0.25).toFixed(1);
+    return `
+    <div class="bg-[#101a16] border ${lbr(level)} rounded-xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div><p class="text-[9px] font-mono text-gray-500 tracking-widest uppercase">${label}</p><h3 class="text-base font-bold text-white mt-0.5">${sub}</h3></div>
+        <span class="text-[9px] px-2 py-1 rounded-full font-mono border ${level>60?'bg-emerald-500/10 text-emerald-400 border-emerald-500/30':level>30?'bg-yellow-500/10 text-yellow-400 border-yellow-500/30':'bg-red-500/10 text-red-400 border-red-500/30'}">${level>60?'NORMAL':level>30?'LOW':'CRITICAL'}</span>
+      </div>
+      <div class="flex items-end gap-6">
+        <!-- Tank visual -->
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-xs font-mono font-bold ${lt(level)}">${level}%</span>
+          <div class="relative w-16 rounded-b-xl overflow-hidden bg-gray-900/60 border-2 ${level>60?'border-emerald-500/50':level>30?'border-yellow-500/50':'border-red-500/50'}" style="height:160px">
+            <div class="absolute left-0 right-0 border-t border-dashed border-red-500/30 z-10 pointer-events-none" style="bottom:30%"><span class="absolute right-0.5 text-[7px] font-mono text-red-400/60 leading-none" style="top:-8px">30%</span></div>
+            <div class="absolute left-0 right-0 border-t border-dashed border-yellow-500/20 z-10 pointer-events-none" style="bottom:60%"><span class="absolute right-0.5 text-[7px] font-mono text-yellow-400/50 leading-none" style="top:-8px">60%</span></div>
+            <div class="absolute bottom-0 left-0 right-0 ${lb(level)} opacity-60 rounded-b-xl" style="height:${level}%"><div class="absolute top-0 inset-x-0 h-1.5 bg-white/10 rounded-sm"></div></div>
+          </div>
+          <span class="text-[8px] font-mono text-gray-600">Ultrasonic</span>
+        </div>
+        <!-- Stats -->
+        <div class="flex-1 space-y-2">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] font-mono text-gray-600 uppercase">Volume</p><p class="text-lg font-bold ${lt(level)} mt-0.5">${vol}<span class="text-xs font-normal text-gray-500"> ${unit}</span></p></div>
+            <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] font-mono text-gray-600 uppercase">Capacity</p><p class="text-lg font-bold text-gray-300 mt-0.5">${capVal}<span class="text-xs font-normal text-gray-500"> ${unit}</span></p></div>
+            <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] font-mono text-gray-600 uppercase">Distance</p><p class="text-lg font-bold text-sky-400 mt-0.5">${distCm}<span class="text-xs font-normal text-gray-500"> cm</span></p></div>
+            <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] font-mono text-gray-600 uppercase">GPIO</p><p class="text-xs font-mono text-gray-300 mt-1">${gpio}</p></div>
+          </div>
+          <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25">
+            <p class="text-[8px] font-mono text-gray-600 uppercase mb-1.5">Fill Level</p>
+            <div class="h-2.5 bg-gray-800 rounded-full overflow-hidden"><div class="${lb(level)} h-full rounded-full" style="width:${level}%"></div></div>
+            <div class="flex justify-between mt-1"><span class="text-[8px] text-gray-600 font-mono">0%</span><span class="text-[8px] ${lt(level)} font-mono font-bold">${level}%</span><span class="text-[8px] text-gray-600 font-mono">100%</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 pt-3 border-t border-emerald-900/30 flex items-center justify-between">
+        <span class="text-[9px] font-mono text-gray-600">${sensor} · ${gpio}</span>
+        <span class="text-[9px] font-mono text-emerald-500">● ONLINE · 2s ago</span>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('page-content').innerHTML=`
+  <div class="p-5 space-y-4">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      ${tankCard('Water Tank','Main Water Reservoir',wl,20,'JSN-SR04T','GPIO 5 / 18','emerald','L',20)}
+      ${tankCard('Spray Tank','Pesticide Reservoir',pl,5,'JSN-SR04T','GPIO 19 / 21','yellow','L',5)}
+    </div>
+    <div class="bg-[#101a16] border border-emerald-900/40 rounded-xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <div><h3 class="text-sm font-semibold text-white">24-Hour Tank Trend</h3><p class="text-[10px] text-gray-500 font-mono">Simulated historical data</p></div>
+        <div class="flex gap-3 text-[10px] font-mono">
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 bg-emerald-400"></span>Water %</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 bg-yellow-400"></span>Pesticide %</span>
+        </div>
+      </div>
+      <canvas id="tankChart" height="80"></canvas>
+    </div>
+  </div>`;
+
+  setTimeout(()=>{
+    const ctx=document.getElementById('tankChart');if(!ctx)return;
+    const lbl=Array.from({length:24},(_,i)=>i+':00');
+    charts.tank=new Chart(ctx,{type:'line',data:{labels:lbl,datasets:[
+      {label:'Water %',data:rnd(75,15,24),borderColor:'#34d399',backgroundColor:'rgba(52,211,153,0.06)',tension:.4,pointRadius:0,borderWidth:2,fill:true},
+      {label:'Pesticide %',data:rnd(42,10,24),borderColor:'#facc15',backgroundColor:'rgba(250,204,21,0.06)',tension:.4,pointRadius:0,borderWidth:2,fill:true},
+    ]},options:{...chartDefaults,scales:{x:gridX,y:{...gridY,min:0,max:100}}}});
+  },80);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PAGE: ENVIRONMENT
+// ══════════════════════════════════════════════════════════════════════════════
+function renderEnvironment(){
+  document.getElementById('page-content').innerHTML=`
+  <div class="p-5 space-y-4">
+
+    <!-- Metric cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+      <!-- Temperature -->
+      <div class="bg-[#101a16] border border-sky-500/20 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-[9px] font-mono text-gray-500 uppercase tracking-widest">Temperature</p>
+          <span class="text-[9px] px-2 py-0.5 bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded-full font-mono">AHT20 · 0x38</span>
+        </div>
+        <div class="flex items-end gap-2 mb-4"><span class="text-5xl font-bold text-sky-400">${SD.temperature}</span><span class="text-xl text-gray-500 mb-1">°C</span></div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] text-gray-600 font-mono">MIN</p><p class="text-sm font-bold text-sky-300">24.1°</p></div>
+          <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] text-gray-600 font-mono">AVG</p><p class="text-sm font-bold text-sky-400">27.3°</p></div>
+          <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] text-gray-600 font-mono">MAX</p><p class="text-sm font-bold text-orange-400">31.2°</p></div>
+        </div>
+      </div>
+
+      <!-- Humidity -->
+      <div class="bg-[#101a16] border border-blue-500/20 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-[9px] font-mono text-gray-500 uppercase tracking-widest">Humidity</p>
+          <span class="text-[9px] px-2 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full font-mono">AHT20 · 0x38</span>
+        </div>
+        <div class="flex items-end gap-2 mb-4"><span class="text-5xl font-bold text-blue-400">${SD.humidity}</span><span class="text-xl text-gray-500 mb-1">%</span></div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] text-gray-600 font-mono">MIN</p><p class="text-sm font-bold text-blue-300">52.0%</p></div>
+          <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] text-gray-600 font-mono">AVG</p><p class="text-sm font-bold text-blue-400">63.5%</p></div>
+          <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/25"><p class="text-[8px] text-gray-600 font-mono">MAX</p><p class="text-sm font-bold text-blue-200">78.9%</p></div>
+        </div>
+      </div>
+
+      <!-- Pressure (offline) -->
+      <div class="bg-[#101a16] border border-red-500/20 rounded-xl p-5">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-[9px] font-mono text-gray-500 uppercase tracking-widest">Atm. Pressure</p>
+          <span class="text-[9px] px-2 py-0.5 bg-red-500/10 text-red-400 border border-red-500/20 rounded-full font-mono">BMP280 · OFFLINE</span>
+        </div>
+        <div class="flex items-end gap-2 mb-3"><span class="text-5xl font-bold text-gray-700">—</span><span class="text-xl text-gray-700 mb-1"> hPa</span></div>
+        <div class="bg-red-500/5 border border-red-500/20 rounded-lg p-3">
+          <p class="text-xs text-red-400 font-mono">⚠ BMP280 not responding</p>
+          <p class="text-[10px] text-gray-600 mt-0.5">I2C: 0x76 — Last seen: 3 min ago</p>
+          <button onclick="toast('🔄 Attempting BMP280 reconnect...')" class="mt-2 text-[10px] text-red-400 hover:text-red-300 underline underline-offset-2 font-mono">Retry →</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Chart -->
+    <div class="bg-[#101a16] border border-emerald-900/40 rounded-xl p-4">
+      <div class="flex items-center justify-between mb-3">
+        <div><h3 class="text-sm font-semibold text-white">Temperature & Humidity — AHT20</h3><p class="text-[10px] text-gray-500 font-mono">Past hour · 5-min intervals</p></div>
+        <div class="flex gap-3 text-[10px] font-mono">
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 bg-sky-400"></span>Temp (°C) ↑</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 bg-blue-400"></span>Humidity (%) ↓</span>
+        </div>
+      </div>
+      <canvas id="envChart" height="90"></canvas>
+    </div>
+
+    <!-- Derived values -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div class="bg-[#101a16] border border-emerald-900/30 rounded-xl p-4"><p class="text-[9px] font-mono text-gray-600 uppercase tracking-widest mb-1">Dew Point</p><p class="text-2xl font-bold text-teal-400">21.4<span class="text-sm font-normal text-gray-500"> °C</span></p><p class="text-[9px] text-gray-600 font-mono mt-1">Calculated from AHT20</p></div>
+      <div class="bg-[#101a16] border border-emerald-900/30 rounded-xl p-4"><p class="text-[9px] font-mono text-gray-600 uppercase tracking-widest mb-1">Heat Index</p><p class="text-2xl font-bold text-orange-400">31.6<span class="text-sm font-normal text-gray-500"> °C</span></p><p class="text-[9px] text-gray-600 font-mono mt-1">Feels like</p></div>
+      <div class="bg-[#101a16] border border-emerald-900/30 rounded-xl p-4"><p class="text-[9px] font-mono text-gray-600 uppercase tracking-widest mb-1">Abs. Humidity</p><p class="text-2xl font-bold text-cyan-400">17.2<span class="text-sm font-normal text-gray-500"> g/m³</span></p><p class="text-[9px] text-gray-600 font-mono mt-1">Calculated</p></div>
+      <div class="bg-[#101a16] border border-red-900/20 rounded-xl p-4"><p class="text-[9px] font-mono text-gray-600 uppercase tracking-widest mb-1">Altitude</p><p class="text-2xl font-bold text-gray-700">—<span class="text-sm font-normal text-gray-700"> m</span></p><p class="text-[9px] text-red-500/50 font-mono mt-1">BMP280 offline</p></div>
+    </div>
+  </div>`;
+
+  setTimeout(()=>{
+    const ctx=document.getElementById('envChart');if(!ctx)return;
+    charts.env=new Chart(ctx,{type:'line',data:{labels:tlabels(13),datasets:[
+      {label:'Temp',data:rnd(28.4,3,13),borderColor:'#38bdf8',backgroundColor:'rgba(56,189,248,0.06)',tension:.4,pointRadius:0,borderWidth:2,fill:true,yAxisID:'y'},
+      {label:'Hum',data:rnd(67,8,13),borderColor:'#60a5fa',backgroundColor:'rgba(96,165,250,0.05)',tension:.4,pointRadius:0,borderWidth:1.5,fill:true,yAxisID:'y2'},
+    ]},options:{...chartDefaults,scales:{x:gridX,y:{...gridY,position:'left',min:15,max:45},y2:{grid:{display:false},ticks:{color:'#60a5fa',font:{size:9}},position:'right',min:0,max:100}}}});
+  },80);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PAGE: SENSORS
+// ══════════════════════════════════════════════════════════════════════════════
+function renderSensors(){
+  const sensors=Object.values(SD.sensors);
+  const online=sensors.filter(s=>s.online).length;
+  document.getElementById('page-content').innerHTML=`
+  <div class="p-5 space-y-4">
+
+    <!-- Summary -->
+    <div class="flex flex-wrap gap-2 items-center">
+      <div class="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-xs text-emerald-400 font-mono">${online} ONLINE</span>
+      </div>
+      <div class="flex items-center gap-2 px-3 py-1.5 bg-red-500/10 border border-red-500/20 rounded-lg">
+        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+        <span class="text-xs text-red-400 font-mono">${sensors.length-online} OFFLINE</span>
+      </div>
+      <div class="flex items-center gap-2 px-3 py-1.5 bg-[#101a16] border border-emerald-900/30 rounded-lg">
+        <span class="text-xs text-gray-500 font-mono">Total Sensors: <span class="text-gray-300">${sensors.length}</span></span>
+      </div>
+      <button onclick="toast('🔄 Scanning all sensors...')" class="ml-auto text-xs font-mono px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition-all">↺ Rescan All</button>
+    </div>
+
+    <!-- Sensor Cards -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    ${sensors.map(s=>`
+    <div class="bg-[#101a16] border ${s.online?'border-emerald-900/40':'border-red-500/30'} rounded-xl p-5">
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl ${s.online?'bg-emerald-500/10 border border-emerald-500/20':'bg-red-500/10 border border-red-500/20'} flex items-center justify-center text-lg">${s.icon}</div>
+          <div>
+            <h3 class="text-sm font-semibold text-white">${s.name}</h3>
+            <p class="text-[10px] font-mono text-gray-500">${s.model}</p>
+          </div>
+        </div>
+        <div class="flex flex-col items-end gap-1">
+          <span class="flex items-center gap-1.5 text-[9px] font-mono px-2 py-1 rounded-full border ${s.online?'bg-emerald-500/10 text-emerald-400 border-emerald-500/20':'bg-red-500/10 text-red-400 border-red-500/20'}">
+            <span class="w-1.5 h-1.5 rounded-full ${s.online?'bg-emerald-400 animate-pulse':'bg-red-500'}"></span>
+            ${s.online?'ONLINE':'OFFLINE'}
+          </span>
+          <span class="text-[9px] text-gray-600 font-mono">${s.lastRead}</span>
+        </div>
+      </div>
+
+      <p class="text-xs text-gray-500 mb-3 leading-relaxed">${s.desc}</p>
+
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        ${s.readings.map(r=>`
+        <div class="bg-[#0b1310] rounded-lg p-2.5 border border-emerald-900/20">
+          <p class="text-[8px] font-mono text-gray-600 uppercase tracking-wider mb-0.5">${r.l}</p>
+          <p class="text-sm font-bold ${s.online?'text-white':'text-gray-600'}">${r.v}</p>
+        </div>`).join('')}
+      </div>
+
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-[9px] font-mono text-gray-600 border-t border-emerald-900/20 pt-3">
+        <span>Protocol: <span class="text-gray-400">${s.protocol}</span></span>
+        <span>Address: <span class="text-gray-400">${s.address}</span></span>
+        <span>Voltage: <span class="text-gray-400">${s.voltage}</span></span>
+        <span>Location: <span class="text-gray-400">${s.location}</span></span>
+      </div>
+
+      ${!s.online?`
+      <button onclick="toast('🔄 Reconnecting ${s.name}...')" class="mt-3 w-full py-1.5 px-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-mono hover:bg-red-500/20 transition-all">
+        Retry Connection
+      </button>`:''}
+    </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PAGE: CONTROLS
+// ══════════════════════════════════════════════════════════════════════════════
+function renderControls(){
+  document.getElementById('page-content').innerHTML=`
+  <div class="p-5 space-y-4">
+
+    <!-- Manual Controls -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+      <div class="bg-[#101a16] border border-emerald-900/40 rounded-xl p-5">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-base">💧</div>
+          <div><h3 class="text-sm font-semibold text-white">Watering System</h3><p class="text-[10px] font-mono text-gray-500">Manual Override</p></div>
+          <span class="ml-auto text-xs font-mono text-yellow-400">IDLE</span>
+        </div>
+        <div class="space-y-3">
+          <div class="bg-[#0b1310] rounded-lg p-3 border border-emerald-900/25">
+            <label class="text-[9px] font-mono text-gray-500 uppercase tracking-widest block mb-2">Duration (minutes)</label>
+            <input type="range" min="1" max="60" value="15" oninput="document.getElementById('wdv').textContent=this.value+' min'"
+              class="w-full h-1.5 rounded-full bg-gray-700 cursor-pointer accent-emerald-400"/>
+            <div class="flex justify-between mt-1.5 text-[9px] font-mono">
+              <span class="text-gray-600">1 min</span><span class="text-emerald-400" id="wdv">15 min</span><span class="text-gray-600">60 min</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="toast('💧 Watering started!')" class="col-span-2 py-2.5 rounded-lg bg-emerald-500 text-black font-semibold text-sm hover:bg-emerald-400 transition-all">▶ Start</button>
+            <button onclick="toast('⏹ Stopped')" class="py-2.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 text-sm font-semibold hover:bg-gray-700 transition-all">■ Stop</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-[#101a16] border border-yellow-900/40 rounded-xl p-5">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-9 h-9 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-base">🌿</div>
+          <div><h3 class="text-sm font-semibold text-white">Pesticide Sprayer</h3><p class="text-[10px] font-mono text-gray-500">Manual Override</p></div>
+          <span class="ml-auto text-xs font-mono text-yellow-400">IDLE</span>
+        </div>
+        <div class="space-y-3">
+          <div class="bg-[#0b1310] rounded-lg p-3 border border-yellow-900/25">
+            <label class="text-[9px] font-mono text-gray-500 uppercase tracking-widest block mb-2">Duration (seconds)</label>
+            <input type="range" min="5" max="120" value="30" oninput="document.getElementById('sdv').textContent=this.value+' sec'"
+              class="w-full h-1.5 rounded-full bg-gray-700 cursor-pointer accent-yellow-400"/>
+            <div class="flex justify-between mt-1.5 text-[9px] font-mono">
+              <span class="text-gray-600">5 sec</span><span class="text-yellow-400" id="sdv">30 sec</span><span class="text-gray-600">120 sec</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="toast('🌿 Spraying started!')" class="col-span-2 py-2.5 rounded-lg bg-yellow-500 text-black font-semibold text-sm hover:bg-yellow-400 transition-all">▶ Start</button>
+            <button onclick="toast('⏹ Stopped')" class="py-2.5 rounded-lg bg-gray-800 border border-gray-700 text-gray-300 text-sm font-semibold hover:bg-gray-700 transition-all">■ Stop</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Schedules -->
+    <div class="bg-[#101a16] border border-emerald-900/40 rounded-xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <div><h3 class="text-sm font-semibold text-white">Automated Schedules</h3><p class="text-[10px] text-gray-500 font-mono">Powered by RTC DS3231</p></div>
+        <button onclick="toast('➕ Add schedule coming soon')" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition-all">+ Add Schedule</button>
+      </div>
+      <div class="space-y-1.5">
+        ${[
+          {time:'06:00',type:'💧 Watering',dur:'20 min',days:'Mon · Wed · Fri',on:true},
+          {time:'07:30',type:'🌿 Spraying',dur:'45 sec',days:'Tue · Thu',on:true},
+          {time:'17:00',type:'💧 Watering',dur:'15 min',days:'Daily',on:false},
+          {time:'18:00',type:'🌿 Spraying',dur:'30 sec',days:'Saturday',on:true},
+        ].map((s,i)=>`
+        <div class="flex items-center gap-4 px-3 py-2.5 rounded-lg bg-[#0b1310] border border-emerald-900/20 hover:border-emerald-900/40 transition-all">
+          <span class="text-sm font-bold font-mono text-white w-14 flex-shrink-0">${s.time}</span>
+          <div class="w-px h-7 bg-emerald-900/40 flex-shrink-0"></div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-semibold text-white">${s.type} — <span class="font-normal text-gray-400">${s.dur}</span></p>
+            <p class="text-[10px] font-mono text-gray-600">${s.days}</p>
+          </div>
+          <span class="text-[9px] font-mono ${s.on?'text-emerald-400':'text-gray-600'} flex-shrink-0">${s.on?'ACTIVE':'INACTIVE'}</span>
+          <div onclick="toast('Schedule ${i} toggled')" class="w-9 h-5 rounded-full ${s.on?'bg-emerald-500':'bg-gray-700'} flex items-center ${s.on?'justify-end':'justify-start'} px-0.5 cursor-pointer transition-all flex-shrink-0">
+            <span class="w-4 h-4 rounded-full bg-white"></span>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- Thresholds + SMS -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-[#101a16] border border-emerald-900/40 rounded-xl p-5">
+        <h3 class="text-sm font-semibold text-white mb-3">Alert Thresholds</h3>
+        <div class="space-y-3">
+          ${[
+            {label:'Water Tank Low Alert',val:'30',unit:'%',c:'emerald'},
+            {label:'Pesticide Tank Low Alert',val:'25',unit:'%',c:'yellow'},
+            {label:'Temperature High Alert',val:'38',unit:'°C',c:'sky'},
+            {label:'Humidity High Alert',val:'85',unit:'%',c:'blue'},
+          ].map(t=>`
+          <div class="flex items-center gap-3">
+            <label class="text-xs text-gray-400 flex-1">${t.label}</label>
+            <div class="flex items-center gap-2 bg-[#0b1310] border border-emerald-900/30 rounded-lg px-3 py-1.5">
+              <input type="number" value="${t.val}" class="w-10 bg-transparent font-mono text-sm text-${t.c}-400 outline-none text-center"/>
+              <span class="text-xs text-gray-600 font-mono">${t.unit}</span>
+            </div>
+          </div>`).join('')}
+        </div>
+        <button onclick="toast('✅ Thresholds saved!')" class="mt-4 w-full py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition-all">Save Thresholds</button>
+      </div>
+
+      <div class="bg-[#101a16] border border-emerald-900/40 rounded-xl p-5">
+        <h3 class="text-sm font-semibold text-white mb-1">GSM SMS Alerts</h3>
+        <p class="text-[10px] font-mono text-gray-600 mb-3">via SIM800L v2 5V</p>
+        <div class="space-y-0.5">
+          ${[
+            {label:'Low Tank Alert',on:true},{label:'Sensor Offline Alert',on:true},
+            {label:'Cycle Complete Notification',on:false},{label:'System Boot Notification',on:true},
+            {label:'High Temperature Alert',on:false},
+          ].map(a=>`
+          <div class="flex items-center justify-between py-2 border-b border-emerald-900/20 last:border-0">
+            <span class="text-xs text-gray-400">${a.label}</span>
+            <div onclick="toast('SMS setting toggled')" class="w-9 h-5 rounded-full ${a.on?'bg-emerald-500':'bg-gray-700'} flex items-center ${a.on?'justify-end':'justify-start'} px-0.5 cursor-pointer transition-all">
+              <span class="w-4 h-4 rounded-full bg-white"></span>
+            </div>
+          </div>`).join('')}
+        </div>
+        <div class="mt-3 bg-[#0b1310] rounded-lg p-3 border border-emerald-900/25">
+          <p class="text-[9px] font-mono text-gray-600 uppercase tracking-widest mb-1">Target Number</p>
+          <p class="text-sm font-mono text-gray-300">+63 9XX XXX XXXX</p>
+        </div>
+      </div>
+    </div>
+
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PAGE: LOGS
+// ══════════════════════════════════════════════════════════════════════════════
+function renderLogs(){
+  const tm={error:'bg-red-500/10 text-red-400 border-red-500/20',warn:'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',success:'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',info:'bg-sky-500/10 text-sky-400 border-sky-500/20'};
+  const dm={error:'bg-red-500',warn:'bg-yellow-400',success:'bg-emerald-400',info:'bg-sky-400'};
+  document.getElementById('page-content').innerHTML=`
+  <div class="p-5 space-y-4">
+
+    <!-- Filters -->
+    <div class="flex flex-wrap gap-2 items-center">
+      ${['All','Info','Warning','Error','Success'].map((f,i)=>`
+      <button onclick="document.querySelectorAll('.fb').forEach(b=>{b.classList.remove('bg-emerald-500/10','text-emerald-400','border-emerald-500/20');b.classList.add('text-gray-500');}); this.classList.add('bg-emerald-500/10','text-emerald-400','border-emerald-500/20'); this.classList.remove('text-gray-500')"
+        class="fb text-xs font-mono px-3 py-1.5 rounded-lg border border-emerald-900/30 ${i===0?'bg-emerald-500/10 text-emerald-400 border-emerald-500/20':'text-gray-500 hover:text-white'} transition-all">${f}</button>`).join('')}
+      <div class="ml-auto flex gap-2">
+        <button onclick="toast('🗑 Logs cleared')" class="text-xs font-mono px-3 py-1.5 rounded-lg border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-all">Clear</button>
+        <button onclick="toast('📥 Exporting CSV...')" class="text-xs font-mono px-3 py-1.5 rounded-lg border border-emerald-900/30 text-gray-500 hover:text-white transition-all">Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-[#101a16] border border-emerald-900/40 rounded-xl overflow-hidden">
+      <div class="grid grid-cols-[80px_90px_1fr] gap-0 px-4 py-2.5 border-b border-emerald-900/40 bg-[#0b1310]">
+        <span class="text-[9px] font-mono text-gray-600 uppercase tracking-widest">Time</span>
+        <span class="text-[9px] font-mono text-gray-600 uppercase tracking-widest">Type</span>
+        <span class="text-[9px] font-mono text-gray-600 uppercase tracking-widest">Message</span>
+      </div>
+      <div class="divide-y divide-emerald-900/20">
+        ${LOGS.map(l=>`
+        <div class="grid grid-cols-[80px_90px_1fr] gap-0 px-4 py-2.5 hover:bg-emerald-500/5 transition-all">
+          <span class="font-mono text-xs text-gray-600 self-center">${l.time}</span>
+          <span class="self-center"><span class="text-[9px] font-mono px-2 py-0.5 rounded-full border ${tm[l.type]||tm.info}">${l.type.toUpperCase()}</span></span>
+          <span class="flex items-center gap-2 text-xs text-gray-400">
+            <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 ${dm[l.type]||dm.info}"></span>${l.msg}
+          </span>
+        </div>`).join('')}
+      </div>
+      <div class="px-4 py-2.5 border-t border-emerald-900/40 bg-[#0b1310]">
+        <p class="text-[9px] font-mono text-gray-600">${LOGS.length} events · Retention: 7 days · Node: AGS-FIELD-01</p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      ${[
+        {l:'Total Events',v:LOGS.length,c:'text-white'},
+        {l:'Errors',v:LOGS.filter(l=>l.type==='error').length,c:'text-red-400'},
+        {l:'Warnings',v:LOGS.filter(l=>l.type==='warn').length,c:'text-yellow-400'},
+        {l:'Successes',v:LOGS.filter(l=>l.type==='success').length,c:'text-emerald-400'},
+      ].map(s=>`
+      <div class="bg-[#101a16] border border-emerald-900/30 rounded-xl p-4">
+        <p class="text-[9px] font-mono text-gray-600 uppercase tracking-widest">${s.l}</p>
+        <p class="text-3xl font-bold ${s.c} mt-1">${s.v}</p>
+      </div>`).join('')}
+    </div>
+
+  </div>`;
+}
+
+// Init
+navigate('overview');
+</script>
+</body>
+</html>
