@@ -828,53 +828,115 @@ void updateRGBPriority(
  * Only displays if no active message is currently showing
  * Updates gsmSignal and gsmError global variables
  */
+// Robust GSM check: send AT, then AT+CSQ, wait for +CSQ: and OK, parse value
 void checkGSMStatus() {
-  // Don't interrupt active messages
-  if (activeDisplay) {
-    return;
-  }
-  
-  sim800.println("AT+CSQ");  // Query signal quality
-  
-  unsigned long start = millis();
-  String response = "";
-  
-  // Read response with 1000ms timeout
-  while (millis() - start < 1000) {
-    while (sim800.available()) {
-      char c = sim800.read();
-      response += c;
-    }
-  }
+  // clear any stale input
+  while (sim800.available()) sim800.read();
 
-  // Parse signal strength
-  if (response.indexOf("+CSQ:") >= 0) {
-    int sep1 = response.indexOf(":");
-    int sep2 = response.indexOf(",");
-    int rssi = response.substring(sep1 + 1, sep2).toInt();
-    
-    // Store signal strength for idle display
-    gsmSignal = rssi;
-    
-    // Check for GSM errors
-    gsmError = checkGSMError(rssi);
+  const int MAX_ATTEMPTS = 2;     // retry attempts before declaring error
+  const unsigned long CMD_TIMEOUT = 2500; // ms wait for each command
 
-    // Interpret signal strength for active display
-    String signalStatus = "";
-    if (rssi == 99) {
-      signalStatus = "No Signal";
-    } else if (rssi < 10) {
-      signalStatus = "Weak Signal";
-    } else if (rssi < 20) {
-      signalStatus = "Good Signal";
-    } else {
-      signalStatus = "Strong Signal";
+  String fullResp;
+  bool success = false;
+  int parsedRssi = -1;
+
+  for (int attempt = 0; attempt < MAX_ATTEMPTS && !success; ++attempt) {
+    fullResp = "";
+
+    // 1) quick AT to ensure module accepts commands
+    sim800.println("AT");
+    unsigned long t0 = millis();
+    while (millis() - t0 < CMD_TIMEOUT) {
+      while (sim800.available()) {
+        char c = sim800.read();
+        fullResp += c;
+      }
+      // If we have OK, continue to CSQ
+      if (fullResp.indexOf("OK") >= 0) break;
     }
-  } else {
-    // No response from GSM module
+
+    // If AT didn't respond with OK, short delay and retry
+    if (fullResp.indexOf("OK") < 0) {
+      Serial.println("[GSM] no AT OK, retrying...");
+      delay(100);
+      continue;
+    }
+
+    // clear buffer
+    while (sim800.available()) sim800.read();
+    fullResp = "";
+
+    // 2) ask for CSQ
+    sim800.println("AT+CSQ");
+    t0 = millis();
+    while (millis() - t0 < CMD_TIMEOUT) {
+      while (sim800.available()) {
+        char c = sim800.read();
+        fullResp += c;
+      }
+      // break early if we saw +CSQ: and OK (or at least OK)
+      if (fullResp.indexOf("+CSQ:") >= 0 && fullResp.indexOf("OK") >= 0) break;
+    }
+
+    Serial.print("[GSM raw resp] "); Serial.println(fullResp);
+
+    // Parse +CSQ: line more robustly
+    int csqPos = fullResp.indexOf("+CSQ:");
+    if (csqPos >= 0) {
+      // extract substring start at +CSQ:
+      int lineEnd = fullResp.indexOf("\r", csqPos);
+      if (lineEnd < 0) lineEnd = fullResp.indexOf("\n", csqPos);
+      String csqLine;
+      if (lineEnd > csqPos) {
+        csqLine = fullResp.substring(csqPos, lineEnd);
+      } else {
+        // fallback: take some chars after +CSQ:
+        csqLine = fullResp.substring(csqPos, csqPos + 20);
+      }
+
+      // csqLine looks like "+CSQ: 15,0" -> find digits
+      int colon = csqLine.indexOf(':');
+      int comma = csqLine.indexOf(',', colon);
+      if (colon >= 0 && comma >= 0) {
+        String rssiStr = csqLine.substring(colon + 1, comma);
+        rssiStr.trim();
+        parsedRssi = rssiStr.toInt();
+        gsmSignal = parsedRssi;
+
+        // treat 0-31 as valid; 99 = no service (decide whether to flag error)
+        // If you want to consider 99 an error, set gsmError = true when parsedRssi == 99
+        if (parsedRssi < 0 || parsedRssi > 99) {
+          gsmError = true;
+        } else {
+          // Decide on 99 policy:
+          gsmError = (parsedRssi == 99); // true if 99 (=no signal)
+          // If you prefer to treat 99 as non-error, use: gsmError = false;
+        }
+
+        success = true;
+        Serial.print("[GSM] parsed RSSI = "); Serial.println(parsedRssi);
+        break; // success
+      }
+    }
+
+    // if here, parsing failed — small delay then retry
+    Serial.println("[GSM] CSQ parse failed, retrying...");
+    delay(150);
+  } // attempts
+
+  // Final fallback if we never parsed a value
+  if (!success) {
     gsmSignal = -1;
     gsmError = true;
+    Serial.println("[GSM] check failed — marked as ERROR");
+  } else {
+    // if parsed successfully, gsmError already set above
+    Serial.print("[GSM] Final signal: "); Serial.print(gsmSignal);
+    Serial.print(" error: "); Serial.println(gsmError ? "TRUE" : "FALSE");
   }
+
+  // flush any leftover characters
+  while (sim800.available()) sim800.read();
 }
 
 /* ===============================================
@@ -1335,6 +1397,16 @@ void setup() {
 
   // Initialize GSM module
   sim800.begin(9600, SERIAL_8N1, SIM800_RX, SIM800_TX);
+  sim800.setTimeout(2000); // optional, just in case
+  // disable echo and confirm module is alive
+  sim800.println("ATE0");
+  delay(200);
+  sim800.println("AT");
+  delay(200);
+  // flush any leftovers
+  while (sim800.available()) sim800.read();
+  Serial.println("✓ GSM module init: echo disabled and AT sent");
+
   delay(3000);
   Serial.println("✓ GSM module initialized");
   lcd.setCursor(0, 1);
